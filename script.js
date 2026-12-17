@@ -85,8 +85,8 @@ function drawSky(t){
 const TEALS = ['#a9e3cf','#c4efe0','#8fd6bf','#dff7ee','#b8e8f0','#9ccfc0'];
 let T = {}, dots = [], orns = [], gifts = [];
 const GROW = 3.6;              // giây để cây mọc xong
-const TINSEL_TIME = 3.2;       // giây để dải kim tuyến chạy từ gốc lên ngọn
-const TINSEL_REPEAT = 8;       // nghỉ bao nhiêu giây rồi chạy lại; 0 = chỉ chạy một lần
+const TINSEL_TIME = GROW;      // dải kim tuyến chạy từ gốc lên ngọn cùng lúc với cây mọc
+const TINSEL_REPEAT = 0;       // nghỉ bao nhiêu giây rồi chạy lại; 0 = chỉ chạy một lần
 let rot = 0, rotVel = .006, dragX = null;   // góc xoay quanh thân cây
 const TILT = .22;              // nhìn hơi từ trên xuống
 function radiusAt(h){ const tier = (h*5) % 1; return T.BW * (1 - h) * (.8 + .22*(1 - tier)); }
@@ -162,7 +162,7 @@ function drawTree(t){
   // dải kim tuyến vàng: chạy xoắn ốc từ gốc lên ngọn, đuôi thu dần rồi tan vào ngôi sao
   let starBoost = 0;
   const TAIL = .45, period = TINSEL_REPEAT > 0 ? TINSEL_TIME*(1 + TAIL) + TINSEL_REPEAT : Infinity;
-  const local = sec - (GROW + .3);
+  const local = sec;                                           // bắt đầu cùng lúc cây mọc
   if (local > 0){
     const x = (local % period) / TINSEL_TIME;                  // 0..1: đầu dải đi lên; 1..1.45: đuôi rút vào sao
     if (x < 1 + TAIL){
