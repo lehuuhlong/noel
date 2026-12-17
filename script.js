@@ -12,6 +12,9 @@ const WISHES = ["Ấm áp mùa đông ❄️", "Kỷ niệm thật đẹp 🎁",
   "Vui vẻ cả mùa đông ⛄", "Mãi là cô gái đáng yêu 🌸", "Christmas vibes 🎶"];
 // Nhạc: để trống = trang tự chơi Jingle Bells và We Wish You a Merry Christmas.
 // Muốn dùng bài riêng thì bỏ file mp3 vào thư mục music/ và ghi, ví dụ "music/noel.mp3".
+const PASSCODE = "2412";                       // mật mã 4 số để mở quà
+const HINT = "Gợi ý: ngày Giáng sinh (ngày + tháng)";
+const AVATAR = "";                             // ảnh trên màn mật khẩu, để trống = ảnh đầu tiên trong PHOTOS
 // Nhạc, theo thứ tự ưu tiên: file mp3 riêng -> bài trên YouTube -> nhạc tự tạo (Jingle Bells).
 const MUSIC_FILE = "";                 // ví dụ "music/noel.mp3"; để trống nếu không có file
 const MUSIC_YOUTUBE = "F074LkX6zr4";   // MV chính thức "Hoà Nhịp Giáng Sinh" (MIN x Vincom) trên kênh MIN OFFICIAL
@@ -30,8 +33,8 @@ const rand = (a, b) => a + Math.random() * (b - a);
 const pick = a => a[Math.floor(Math.random() * a.length)];
 const DPR = Math.min(devicePixelRatio || 1, 1.25);
 let W = innerWidth, H = innerHeight;
-let state = 'tree';            // tree -> reading -> gift
-const t0 = performance.now();
+let state = 'lock';            // lock -> tree -> reading -> gift
+let t0 = performance.now();
 
 // ---------- Ảnh mẫu ----------
 function samplePhoto(i){
@@ -80,7 +83,7 @@ function drawSky(t){
 
 // ---------- Cây thông 3D bằng hạt ----------
 const TEALS = ['#a9e3cf','#c4efe0','#8fd6bf','#dff7ee','#b8e8f0','#9ccfc0'];
-let T = {}, dots = [], orns = [], gifts = [], garland = [];
+let T = {}, dots = [], orns = [], gifts = [];
 const GROW = 3.6;              // giây để cây mọc xong
 let rot = 0, rotVel = .006, dragX = null;   // góc xoay quanh thân cây
 const TILT = .22;              // nhìn hơi từ trên xuống
@@ -91,18 +94,16 @@ function layoutTree(){
   const TH = Math.min(H*.6, W*1.05);
   const BW = TH*.36;
   T = {cx: W/2, baseY, TH, BW, topY: baseY - TH};
-  const n = W < 600 ? 2200 : 3800;
+  const n = W < 600 ? 3200 : 5200;
   dots = Array.from({length: n}, () => {
     const h = Math.pow(Math.random(), 1.2) * .97 + .015;
     const bright = Math.random() < .07;
     return { h, ang: rand(0, 6.283), rf: .45 + .55*Math.sqrt(Math.random()), dy: rand(-4, 4),
-      r: bright ? rand(1.4, 2.4) : rand(.5, 1.4),
+      r: bright ? rand(1.8, 2.8) : rand(.9, 1.9),
       c: bright ? pick(['#fff6d8','#ffd98a','#ffc2d6','#d6f2ff']) : pick(TEALS),
-      a: bright ? 1 : rand(.45, .9), p: rand(0, 6), sx: 0, sy: 0, vx: 0, vy: 0 };
+      a: bright ? 1 : rand(.65, 1), p: rand(0, 6), sx: 0, sy: 0, vx: 0, vy: 0 };
   }).sort((a, b) => a.c < b.c ? -1 : 1);
   // dây kim tuyến: xoắn ốc quanh cây
-  garland = [];
-  for (let i = 0; i <= 420; i++){ const u = i/420, h = .06 + u*.8; garland.push({h, ang: u*Math.PI*2*4.5, rf: 1.03}); }
   orns = Array.from({length: Math.round(TH/6)}, () => ({ h: rand(.06, .9), ang: rand(0, 6.283), rf: .97, r: rand(2.2, 3.8),
     c: pick(['#ff9ec0','#ffd98a','#9fd8ff','#f5f5ff','#e7a6ff']), bow: Math.random() < .5 }));
   const gw = BW*.17;
@@ -118,6 +119,7 @@ function proj(h, ang, rf, dy = 0){
 let burst = 0;
 function drawTree(t){
   tc.clearRect(0,0,W,H);
+  if (state === 'lock') return;
   const sec = (t - t0)/1000;
   const grow = Math.min(1, sec / GROW);
   const fade = burst ? Math.max(0, 1 - (t - burst)/2200) : 1;
@@ -140,29 +142,13 @@ function drawTree(t){
     if (burst){ if (!d.sx) continue; d.sx += d.vx; d.sy += d.vy; d.vy -= .015; d.vx *= .99; x = d.sx; y = d.sy; }
     else {
       const q = proj(d.h, d.ang, d.rf, d.dy + (1 - k)*18);
-      x = d.sx = q.x; y = d.sy = q.y; shade = .35 + .65*(1 - (q.depth + 1)/2); size = d.r*q.k;
+      x = d.sx = q.x; y = d.sy = q.y; shade = .45 + .55*(1 - (q.depth + 1)/2); size = d.r*q.k;
     }
     tc.globalAlpha = d.a * k * fade * shade * (.7 + .3*Math.sin(t/380 + d.p));
     if (d.c !== lastC){ tc.fillStyle = lastC = d.c; } tc.fillRect(x - size/2, y - size/2, size, size);
   }
   if (burst){ tc.globalAlpha = 1; return; }
 
-  // kim tuyến xoắn ốc: gom đoạn theo độ sâu (5 nhóm), mỗi nhóm vẽ 2 lần (lớp sáng mờ + sợi chính) thay cho shadowBlur
-  const buckets = [[], [], [], [], []]; let prev = null;
-  for (const g of garland){
-    if (g.h > grow*1.08) break;
-    const q = proj(g.h, g.ang, g.rf);
-    if (prev) buckets[Math.min(4, Math.floor((1 - (q.depth + 1)/2) * 5))].push(prev.x, prev.y, q.x, q.y);
-    prev = q;
-  }
-  tc.lineCap = 'round';
-  buckets.forEach((seg, i) => {
-    if (!seg.length) return;
-    tc.beginPath(); for (let j = 0; j < seg.length; j += 4){ tc.moveTo(seg[j], seg[j+1]); tc.lineTo(seg[j+2], seg[j+3]); }
-    const a = .15 + .85*(i + .5)/5;
-    tc.globalAlpha = a*.25; tc.strokeStyle = '#ffd98a'; tc.lineWidth = 5; tc.stroke();
-    tc.globalAlpha = a; tc.strokeStyle = '#f3cf7a'; tc.lineWidth = 1.7; tc.stroke();
-  });
   for (const o of orns){
     const k = Math.min(1, (grow*1.08 - o.h) * 5); if (k <= 0) continue;
     const q = proj(o.h, o.ang, o.rf), r = o.r*q.k;
@@ -208,6 +194,7 @@ const bflies = Array.from({length: 9}, (_, i) => ({
 let flyAlpha = 0;
 function drawFlies(t){
   fc.clearRect(0,0,W,H);
+  if (state === 'lock') return;
   const sec = (t - t0)/1000;
   const target = state === 'gift' ? 0 : sec > GROW + .4 ? 1 : 0;
   flyAlpha += (target - flyAlpha) * .03;
@@ -238,7 +225,6 @@ function drawFlies(t){
 // ---------- Thư ----------
 $('letterText').textContent = LETTER;
 $('sign').textContent = SIGN;
-setTimeout(() => state === 'tree' && $('mail').classList.add('hint'), (GROW + 1.2)*1000);
 $('mail').addEventListener('click', () => {
   state = 'reading'; $('mail').classList.remove('hint');
   document.body.classList.add('reading'); $('letterWrap').classList.add('show'); $('openGift').focus({preventScroll: true});
@@ -367,7 +353,7 @@ function ytPlay(){
 }
 async function startMusic(){
   if (playing) return;
-  playing = true; document.body.classList.add('heard'); $('music').classList.add('on'); $('music').setAttribute('aria-label', 'Tắt nhạc');
+  playing = true; $('music').classList.add('on'); $('music').setAttribute('aria-label', 'Tắt nhạc');
   try {
     if (MUSIC_FILE){
       if (!audioEl){
@@ -399,9 +385,43 @@ function stopMusic(){
   if (actx){ actx.close(); actx = null; }
 }
 $('music').addEventListener('click', e => { e.stopPropagation(); playing ? stopMusic() : startMusic(); });
-// trình duyệt chỉ cho phát nhạc sau lần chạm đầu tiên, nên nhạc tự bật khi em chạm vào trang lần đầu
-let firstTouch = true;
-addEventListener('pointerdown', () => { if (firstTouch){ firstTouch = false; startMusic(); } }, {capture: true});
+
+
+// ---------- Màn nhập mật khẩu ----------
+$('avatar').src = AVATAR || photos[0];
+$('hint').textContent = HINT;
+let code = '', busy = false;
+const dotsEl = $('pin'), display = $('display');
+const renderPin = () => { dotsEl.innerHTML = [0,1,2,3].map(i => `<b class="${i < code.length ? 'on' : ''}"></b>`).join(''); };
+renderPin();
+$('keys').innerHTML = ['1','2','3','4','5','6','7','8','9','C','0','⌫'].map(k =>
+  `<button type="button" data-k="${k}" aria-label="${k === '⌫' ? 'Xóa một số' : k === 'C' ? 'Xóa hết' : k}">${k}</button>`).join('');
+$('keys').addEventListener('click', e => { const b = e.target.closest('button'); if (b) press(b.dataset.k); });
+addEventListener('keydown', e => {
+  if (state !== 'lock') return;
+  if (/^[0-9]$/.test(e.key)) press(e.key); else if (e.key === 'Backspace') press('⌫'); else if (e.key === 'Escape') press('C');
+});
+function press(k){
+  if (state !== 'lock' || busy) return;
+  if (k === 'C') code = ''; else if (k === '⌫') code = code.slice(0, -1); else if (code.length < 4) code += k;
+  renderPin();
+  if (code.length < 4) return;
+  busy = true;
+  if (code === PASSCODE){
+    startMusic();                       // bật nhạc ngay trong lần bấm (trình duyệt chỉ cho phát nhạc khi người xem vừa chạm)
+    display.classList.add('ok');
+    setTimeout(unlock, 700);
+  } else {
+    display.classList.remove('shake'); void display.offsetWidth; display.classList.add('shake');
+    setTimeout(() => { code = ''; busy = false; renderPin(); }, 500);
+  }
+}
+function unlock(){
+  $('lock').classList.add('gone');
+  document.body.classList.add('open');
+  state = 'tree'; t0 = performance.now();          // cây bắt đầu mọc từ lúc mở khóa
+  setTimeout(() => state === 'tree' && $('mail').classList.add('hint'), (GROW + 1.2)*1000);
+}
 
 // ---------- Vòng lặp ----------
 addEventListener('resize', resize); resize();

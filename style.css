@@ -21,7 +21,7 @@ canvas{position:absolute;inset:0;width:100%;height:100%}
 .mail.hint::after{animation:ring 1.8s infinite}
 @keyframes ring{0%{transform:scale(.9);opacity:.9}100%{transform:scale(1.5);opacity:0}}
 .mail:focus-visible,.gift-btn:focus-visible,.close:focus-visible{outline:2px solid #ffd98a;outline-offset:3px}
-body.reading .mail,body.gift .mail{opacity:0;pointer-events:none}
+body.reading .mail,body.gift .mail,body:not(.open) .mail{opacity:0;pointer-events:none}
 
 /* Lá thư */
 .letter-wrap{position:fixed;inset:0;z-index:6;display:grid;place-items:center;padding:16px;opacity:0;pointer-events:none;transition:opacity .6s}
@@ -60,7 +60,34 @@ body.gift #tree{pointer-events:none}
 .music.on{opacity:1;background:rgba(40,110,90,.9);animation:spin 5s linear infinite}
 .music:focus-visible{outline:2px solid #ffd98a;outline-offset:3px}
 @keyframes spin{to{transform:rotate(360deg)}}
-.tap{position:fixed;left:50%;top:clamp(14px,3vh,24px);transform:translateX(-50%);z-index:5;font-style:italic;font-size:14px;color:rgba(232,238,245,.8);pointer-events:none;transition:opacity .8s;white-space:nowrap}
-body.heard .tap{opacity:0}
+/* Màn mật khẩu */
+.lock{position:fixed;inset:0;z-index:8;display:grid;place-items:center;padding:16px;transition:opacity 1s,transform 1s}
+.lock.gone{opacity:0;transform:scale(.94);pointer-events:none}
+.card{position:relative;width:min(540px,100%);padding:34px 24px 22px;border-radius:16px;
+  background:linear-gradient(160deg,rgba(120,200,190,.2),rgba(255,255,255,.05));border:1px solid rgba(200,240,235,.32);
+  backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);box-shadow:0 20px 60px rgba(0,10,20,.5),inset 0 1px 0 rgba(255,255,255,.3)}
+.drip{position:absolute;left:-1px;right:-1px;top:-1px;height:20px;border-radius:16px 16px 0 0;
+  background:radial-gradient(circle at 10px 6px,#f4f7fb 8px,transparent 9px) 0 0/30px 20px repeat-x,linear-gradient(#f4f7fb,#f4f7fb) 0 0/100% 7px no-repeat}
+.card h1{font:700 clamp(23px,5vw,30px)/1.2 "Lora",serif;text-align:center;margin-bottom:18px;color:#fff;text-shadow:0 2px 10px rgba(0,0,0,.35)}
+.lock-body{display:grid;grid-template-columns:40% 1fr;gap:18px;align-items:center}
+.avatar{position:relative;aspect-ratio:3/4;border-radius:12px;border:3px solid #fff;overflow:hidden;box-shadow:0 8px 24px rgba(0,0,0,.35)}
+.avatar img{width:100%;height:100%;object-fit:cover;display:block}
+.badge{position:absolute;left:50%;bottom:8px;width:28px;height:28px;margin-left:-14px;border-radius:50%;background:#d9475a;display:grid;place-items:center;font-size:13px;animation:beat 1.2s infinite}
+@keyframes beat{25%{transform:scale(1.2)}}
+.display{display:flex;align-items:center;gap:10px;height:44px;padding:0 14px;border-radius:10px;background:rgba(5,25,35,.5);border:1px solid rgba(255,255,255,.22)}
+.display .ico{font-size:14px}
+.pin{display:flex;gap:12px;margin:auto}
+.pin b{width:12px;height:12px;border-radius:50%;border:2px solid rgba(255,255,255,.7);transition:background .2s,transform .2s}
+.pin b.on{background:#fff;transform:scale(1.15)}
+.display.shake{animation:shake .45s;border-color:#ff7b8c}
+@keyframes shake{20%,60%{transform:translateX(-8px)}40%,80%{transform:translateX(8px)}}
+.display.ok{border-color:#9fffd0;box-shadow:0 0 18px rgba(159,255,208,.7)}
+.hint{font-size:13px;text-align:center;opacity:.85;margin:8px 0 10px;font-style:italic}
+.keys{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.keys button{height:44px;border-radius:10px;border:1px solid rgba(255,255,255,.28);background:rgba(255,255,255,.12);color:#fff;font:600 17px "Lora",serif;cursor:pointer;transition:background .15s,transform .1s}
+.keys button:hover{background:rgba(255,255,255,.24)}
+.keys button:active{transform:scale(.94)}
+.keys button:focus-visible{outline:2px solid #ffd98a;outline-offset:2px}
+@media(max-width:520px){.lock-body{grid-template-columns:1fr}.avatar{width:44%;margin:0 auto}}
 @media(max-width:600px){.m.ph{width:46px}.m.wish{font-size:12px}}
 @media (prefers-reduced-motion:reduce){*{animation-duration:.01s!important;transition-duration:.01s!important}}
