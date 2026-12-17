@@ -61,6 +61,7 @@ function resize(){
   W = innerWidth; H = innerHeight;
   for (const c of [sky, tree, fly]){ c.width = W*DPR; c.height = H*DPR; c.getContext('2d').setTransform(DPR,0,0,DPR,0,0); }
   layoutTree(); paintStars();
+  if (typeof falling !== 'undefined' && falling) layoutLanes();
 }
 
 // ---------- Bầu trời: sao + tuyết ----------
@@ -276,14 +277,39 @@ $('openGift').addEventListener('click', () => {
   setTimeout(buildMemories, 1600);
 });
 const mem = $('memories'); let items = [];
-// mỗi tấm ảnh / câu chúc rơi từ trên xuống, chạm đáy thì quay lại đỉnh: vòng lặp vô hạn
-function respawn(it, first){
-  it.z = it.wish ? rand(.6, 1.2) : rand(.7, 1.25);                                   // nhỏ = ở xa, rơi chậm, mờ hơn
-  it.x = rand(.04, .96) * W;
-  it.y = first ? rand(-H*1.2, H*.2) : rand(-it.h*2 - 160, -it.h*1.5);
-  it.v = (.45 + it.z*.75) * (H/800 + .4);
-  it.sw = rand(10, 34); it.sp = rand(.4, 1); it.p = rand(0, 6); it.r0 = rand(-14, 14);
-  it.el.style.zIndex = Math.round(it.z*100);
+// Ảnh và lời chúc rơi theo từng cột chia đều màn hình. Trong một cột mọi thứ rơi cùng tốc độ
+// và cách nhau đều, nên không chồng lên nhau; chạm đáy thì quay lại đỉnh cột: vòng lặp vô hạn.
+let lanes = [];
+function layoutLanes(){
+  const photoW = items.find(i => !i.wish)?.el.offsetWidth || 110;
+  const cols = Math.max(3, Math.min(9, Math.round(W / (photoW * 1.65))));
+  const laneW = W / cols;
+  const depthPattern = [1.12, .86, 1.04, .8, 1.18, .92, 1, .84, 1.1];
+  // chia ảnh rồi lời chúc lần lượt vào các cột, ảnh và chữ xen kẽ trong mỗi cột
+  const phs = items.filter(i => !i.wish), ws = items.filter(i => i.wish);
+  lanes = Array.from({length: cols}, (_, c) => ({ x: (c + .5) * laneW, z: depthPattern[c % depthPattern.length], list: [] }));
+  const perLane = Array.from({length: cols}, () => ({p: [], w: []}));
+  phs.forEach((it, i) => perLane[i % cols].p.push(it));
+  ws.forEach((it, i) => perLane[(i + 1) % cols].w.push(it));
+  perLane.forEach((pl, c) => { const L = lanes[c].list; while (pl.p.length || pl.w.length){ if (pl.p.length) L.push(pl.p.shift()); if (pl.w.length) L.push(pl.w.shift()); } });
+  for (const lane of lanes){
+    lane.v = (.5 + lane.z*.55) * (H/800 + .45);
+    for (const it of lane.list){
+      if (it.wish){ it.el.style.maxWidth = Math.round(laneW*.92 / lane.z) + 'px'; it.el.style.whiteSpace = 'normal'; it.el.style.textAlign = 'center'; }
+      it.w = it.el.offsetWidth; it.h = it.el.offsetHeight;
+      it.z = lane.z; it.sw = Math.min(12, laneW*.06); it.sp = rand(.4, .9); it.p = rand(0, 6); it.r0 = it.wish ? 0 : rand(-9, 9);
+      it.el.style.zIndex = Math.round(lane.z*100);
+    }
+    // khoảng cách giữa tâm hai tấm liền nhau = nửa chiều cao (đã phóng) của mỗi tấm + 50px
+    const n = lane.list.length, gap = k => (lane.list[k].h + lane.list[(k + 1) % n].h) * lane.z / 2 + 50;
+    const need = lane.list.reduce((a, _, k) => a + gap(k), 0);
+    lane.len = Math.max(H + 300, need);
+    const extra = (lane.len - need) / n;
+    let c = rand(0, lane.len);                                              // mỗi cột lệch pha ngẫu nhiên
+    lane.list.forEach((it, k) => { it.c = c; c -= gap(k) + extra; });
+    const bottom = H + 30 + 150;                                              // giữ mọi tâm trong một vòng [bottom - len, bottom]
+    for (const it of lane.list){ while (it.c > bottom) it.c -= lane.len; while (it.c < bottom - lane.len) it.c += lane.len; it.y = it.c - it.h/2; }
+  }
 }
 // Tạo sẵn ảnh + lời chúc ngay khi mở trang (ẩn), để ảnh tải trước trong lúc nhập mật khẩu và xem cây
 function prepareMemories(){
@@ -301,19 +327,19 @@ function prepareMemories(){
 let falling = false;
 function buildMemories(){
   falling = true;
-  for (const it of items){ it.w = it.el.offsetWidth; it.h = it.el.offsetHeight; respawn(it, true); }
+  layoutLanes();
   document.body.classList.add('gift');
 }
 let paused = false;
 function drawMemories(t){
   if (!falling || paused) return;
-  for (const it of items){
-    it.y += it.v;
-    if (it.y > H + 40) respawn(it, false);
-    const x = it.x + Math.sin(t/1000*it.sp + it.p)*it.sw;
-    const r = it.wish ? Math.sin(t/1500*it.sp + it.p)*4 : it.r0 + Math.sin(t/1200*it.sp + it.p)*10;
-    it.el.style.transform = `translate(${x - it.w/2}px,${it.y}px) rotate(${r.toFixed(1)}deg) scale(${it.z.toFixed(2)})`;
-    it.el.style.opacity = (.45 + .55*(it.z - .6)/.65).toFixed(2);
+  for (const lane of lanes) for (const it of lane.list){
+    it.y += lane.v;
+    if (it.y + it.h/2 > H + 180) it.y -= lane.len;                                  // quay lại đỉnh, giữ nguyên khoảng cách
+    const x = lane.x + Math.sin(t/1000*it.sp + it.p)*it.sw;
+    const r = it.wish ? Math.sin(t/1500*it.sp + it.p)*3 : it.r0 + Math.sin(t/1200*it.sp + it.p)*6;
+    it.el.style.transform = `translate(${x - it.w/2}px,${it.y}px) rotate(${r.toFixed(1)}deg) scale(${it.z})`;
+    it.el.style.opacity = (.6 + .4*(it.z - .8)/.38).toFixed(2);
   }
 }
 mem.addEventListener('click', e => {
