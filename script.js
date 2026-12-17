@@ -2,7 +2,7 @@
 // ================== CÀI ĐẶT — sửa ở đây ==================
 // Bỏ ảnh vào thư mục images/ rồi ghi tên file, ví dụ ["images/1.jpg", "images/2.jpg"].
 // Để trống thì trang tự tạo ảnh mẫu.
-const PHOTOS = [];
+const PHOTOS = Array.from({length: 15}, (_, i) => `images/${i + 1}.jpg`);
 const WISHES = ["Ấm áp mùa đông ❄️", "Kỷ niệm thật đẹp 🎁", "Bình an & yêu thương ♡", "Luôn rạng rỡ nhé 🎄",
   "Merry Christmas! 🎁", "Mùa Noel thật vui 🌟", "Giáng sinh an lành ✨", "Ước mơ thành thật ✨", "Mùa đông ấm áp ❄️",
   "Luôn mỉm cười nhé 😊", "Happy Holidays 🎅", "Cười thật nhiều nha 💫", "Mọi điều tốt đẹp nhất 🍀", "Đêm Noel lung linh 🕯️",
@@ -14,7 +14,7 @@ const WISHES = ["Ấm áp mùa đông ❄️", "Kỷ niệm thật đẹp 🎁",
 // Muốn dùng bài riêng thì bỏ file mp3 vào thư mục music/ và ghi, ví dụ "music/noel.mp3".
 const PASSCODE = "2412";                       // mật mã 4 số để mở quà
 const HINT = "Gợi ý: ngày Giáng sinh (ngày + tháng)";
-const AVATAR = "";                             // ảnh trên màn mật khẩu, để trống = ảnh đầu tiên trong PHOTOS
+const AVATAR = "images/1.jpg";                             // ảnh trên màn mật khẩu, để trống = ảnh đầu tiên trong PHOTOS
 // Nhạc, theo thứ tự ưu tiên: file mp3 riêng -> bài trên YouTube -> nhạc tự tạo (Jingle Bells).
 const MUSIC_FILE = "";                 // ví dụ "music/noel.mp3"; để trống nếu không có file
 const MUSIC_YOUTUBE = "F074LkX6zr4";   // MV chính thức "Hoà Nhịp Giáng Sinh" (MIN x Vincom) trên kênh MIN OFFICIAL
@@ -85,6 +85,8 @@ function drawSky(t){
 const TEALS = ['#a9e3cf','#c4efe0','#8fd6bf','#dff7ee','#b8e8f0','#9ccfc0'];
 let T = {}, dots = [], orns = [], gifts = [];
 const GROW = 3.6;              // giây để cây mọc xong
+const TINSEL_TIME = 3.2;       // giây để dải kim tuyến chạy từ gốc lên ngọn
+const TINSEL_REPEAT = 8;       // nghỉ bao nhiêu giây rồi chạy lại; 0 = chỉ chạy một lần
 let rot = 0, rotVel = .006, dragX = null;   // góc xoay quanh thân cây
 const TILT = .22;              // nhìn hơi từ trên xuống
 function radiusAt(h){ const tier = (h*5) % 1; return T.BW * (1 - h) * (.8 + .22*(1 - tier)); }
@@ -157,6 +159,38 @@ function drawTree(t){
     if (o.bow){ tc.beginPath(); tc.ellipse(q.x - r*.7, q.y, r*.7, r*.5, 0, 0, 7); tc.ellipse(q.x + r*.7, q.y, r*.7, r*.5, 0, 0, 7); tc.stroke(); }
     else { tc.fillStyle = o.c; tc.beginPath(); tc.arc(q.x, q.y, r*.8, 0, 7); tc.fill(); }
   }
+  // dải kim tuyến vàng: chạy xoắn ốc từ gốc lên ngọn, đuôi thu dần rồi tan vào ngôi sao
+  let starBoost = 0;
+  const TAIL = .45, period = TINSEL_REPEAT > 0 ? TINSEL_TIME*(1 + TAIL) + TINSEL_REPEAT : Infinity;
+  const local = sec - (GROW + .3);
+  if (local > 0){
+    const x = (local % period) / TINSEL_TIME;                  // 0..1: đầu dải đi lên; 1..1.45: đuôi rút vào sao
+    if (x < 1 + TAIL){
+      const head = Math.min(1, x), tail = Math.max(0, x - TAIL);
+      const buckets = [[], [], [], [], []]; let prev = null;
+      for (let u = tail; u <= head; u += .004){
+        const q = proj(.03 + u*.95, u*Math.PI*2*5, 1.06);
+        const life = Math.pow((u - (x - TAIL)) / TAIL, 1.4);        // sáng ở đầu, mờ dần về đuôi
+        const a = Math.max(0, Math.min(1, life)) * (.3 + .7*(1 - (q.depth + 1)/2));
+        if (prev) buckets[Math.min(4, Math.floor(a * 5))].push(prev.x, prev.y, q.x, q.y);
+        prev = q;
+      }
+      tc.lineCap = 'round';
+      buckets.forEach((seg, i) => {
+        if (!seg.length) return;
+        tc.beginPath(); for (let j = 0; j < seg.length; j += 4){ tc.moveTo(seg[j], seg[j+1]); tc.lineTo(seg[j+2], seg[j+3]); }
+        const a = (i + .5)/5;
+        tc.globalAlpha = a*.3; tc.strokeStyle = '#ffd98a'; tc.lineWidth = 6; tc.stroke();
+        tc.globalAlpha = a; tc.strokeStyle = '#ffe3a0'; tc.lineWidth = 2; tc.stroke();
+      });
+      if (x < 1 && prev){                                          // đốm sáng ở đầu dải
+        const g = tc.createRadialGradient(prev.x, prev.y, 0, prev.x, prev.y, 10);
+        g.addColorStop(0, 'rgba(255,245,210,.95)'); g.addColorStop(1, 'rgba(255,220,140,0)');
+        tc.globalAlpha = 1; tc.fillStyle = g; tc.beginPath(); tc.arc(prev.x, prev.y, 10, 0, 7); tc.fill();
+      }
+      if (x > .9) starBoost = Math.sin(Math.min(1, (x - .9) / (TAIL + .1)) * Math.PI);   // sao loé sáng khi dải tan vào
+    }
+  }
   const gk = Math.min(1, Math.max(0, (sec - GROW*.9) / 1));
   if (gk > 0){
     tc.globalAlpha = gk * .9; tc.lineWidth = 1.2;
@@ -169,9 +203,9 @@ function drawTree(t){
   }
   const sk2 = Math.min(1, Math.max(0, (sec - GROW) / .8));
   if (sk2 > 0){
-    const top = proj(.985, 0, 0), sx = top.x, sy = top.y - 6, R = Math.max(9, TH*.03) * (1 + .06*Math.sin(t/260));
+    const top = proj(.985, 0, 0), sx = top.x, sy = top.y - 6, R = Math.max(9, TH*.03) * (1 + .06*Math.sin(t/260) + .45*starBoost);
     const g = tc.createRadialGradient(sx, sy, 0, sx, sy, R*3.2);
-    g.addColorStop(0, 'rgba(255,225,150,.55)'); g.addColorStop(1, 'rgba(255,225,150,0)');
+    g.addColorStop(0, `rgba(255,225,150,${.55 + .4*starBoost})`); g.addColorStop(1, 'rgba(255,225,150,0)');
     tc.globalAlpha = sk2; tc.fillStyle = g; tc.beginPath(); tc.arc(sx, sy, R*3.2, 0, 7); tc.fill();
     tc.fillStyle = '#ffdc7a'; tc.beginPath();
     const spin = Math.cos(rot*1.5);                       // sao xoay theo cây (dẹt lại khi quay nghiêng)
