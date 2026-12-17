@@ -48,9 +48,9 @@ body.gift .memories{opacity:1;pointer-events:auto}
 #tree{cursor:grab;touch-action:pan-y}#tree.drag{cursor:grabbing}
 body.gift #tree{pointer-events:none}
 .m{position:absolute;left:0;top:0;will-change:transform,opacity;transform-origin:center}
-.m.ph{width:58px;aspect-ratio:3/4;border-radius:4px;overflow:hidden;box-shadow:0 4px 14px rgba(0,0,0,.45);cursor:pointer;background:#ccc}
+.m.ph{width:clamp(96px,9vw,130px);aspect-ratio:3/4;border-radius:6px;overflow:hidden;border:2px solid rgba(255,255,255,.85);box-shadow:0 6px 18px rgba(0,0,0,.5);cursor:pointer;background:#ccc}
 .m.ph img{width:100%;height:100%;object-fit:cover;display:block;pointer-events:none}
-.m.wish{font-style:italic;font-size:14px;white-space:nowrap;color:#f2f6fa;text-shadow:0 1px 6px rgba(0,0,0,.6);pointer-events:none}
+.m.wish{font-style:italic;font-size:16px;white-space:nowrap;color:#f2f6fa;text-shadow:0 1px 6px rgba(0,0,0,.6);pointer-events:none}
 .lightbox{position:fixed;inset:0;z-index:8;display:grid;place-items:center;backdrop-filter:blur(7px);-webkit-backdrop-filter:blur(7px);background:rgba(5,14,24,.45);opacity:0;pointer-events:none;transition:opacity .45s}
 .lightbox.show{opacity:1;pointer-events:auto}
 .lightbox img{max-width:min(80vw,440px);max-height:80vh;border-radius:6px;box-shadow:0 20px 60px rgba(0,0,0,.6);transform:scale(.4);transition:transform .5s cubic-bezier(.2,.9,.3,1.1)}
@@ -89,5 +89,5 @@ body.gift #tree{pointer-events:none}
 .keys button:active{transform:scale(.94)}
 .keys button:focus-visible{outline:2px solid #ffd98a;outline-offset:2px}
 @media(max-width:520px){.lock-body{grid-template-columns:1fr}.avatar{width:44%;margin:0 auto}}
-@media(max-width:600px){.m.ph{width:46px}.m.wish{font-size:12px}}
+@media(max-width:600px){.m.ph{width:84px}.m.wish{font-size:13px}}
 @media (prefers-reduced-motion:reduce){*{animation-duration:.01s!important;transition-duration:.01s!important}}

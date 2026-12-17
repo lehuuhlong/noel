@@ -278,36 +278,42 @@ $('openGift').addEventListener('click', () => {
 const mem = $('memories'); let items = [];
 // mỗi tấm ảnh / câu chúc rơi từ trên xuống, chạm đáy thì quay lại đỉnh: vòng lặp vô hạn
 function respawn(it, first){
-  it.z = rand(.55, 1.25);                                   // nhỏ = ở xa, rơi chậm, mờ hơn
+  it.z = it.wish ? rand(.6, 1.2) : rand(.7, 1.25);                                   // nhỏ = ở xa, rơi chậm, mờ hơn
   it.x = rand(.04, .96) * W;
   it.y = first ? rand(-H*1.2, H*.2) : rand(-it.h*2 - 160, -it.h*1.5);
   it.v = (.45 + it.z*.75) * (H/800 + .4);
   it.sw = rand(10, 34); it.sp = rand(.4, 1); it.p = rand(0, 6); it.r0 = rand(-14, 14);
   it.el.style.zIndex = Math.round(it.z*100);
 }
-function buildMemories(){
+// Tạo sẵn ảnh + lời chúc ngay khi mở trang (ẩn), để ảnh tải trước trong lúc nhập mật khẩu và xem cây
+function prepareMemories(){
   const small = W < 600, nPh = Math.max(small ? 14 : 24, photos.length);
   const list = [...Array.from({length: nPh}, (_, i) => ({ph: photos[i % photos.length]})), ...(small ? WISHES.slice(0, 16) : WISHES).map(w => ({w}))]
     .sort(() => Math.random() - .5);
   mem.innerHTML = list.map(o => o.ph ? `<div class="m ph"><img alt="Ảnh kỷ niệm"></div>` : `<div class="m wish"></div>`).join('');
   items = [...mem.children].map((el, i) => {
     const o = list[i];
-    if (o.ph) el.querySelector('img').src = o.ph; else el.textContent = o.w;
-    const it = {el, w: el.offsetWidth, h: el.offsetHeight, wish: !!o.w};
-    respawn(it, true); return it;
+    if (o.ph){ const img = el.querySelector('img'); img.loading = 'eager'; img.decoding = 'async'; img.src = o.ph; }
+    else el.textContent = o.w;
+    return {el, wish: !!o.w};
   });
+}
+let falling = false;
+function buildMemories(){
+  falling = true;
+  for (const it of items){ it.w = it.el.offsetWidth; it.h = it.el.offsetHeight; respawn(it, true); }
   document.body.classList.add('gift');
 }
 let paused = false;
 function drawMemories(t){
-  if (!items.length || paused) return;
+  if (!falling || paused) return;
   for (const it of items){
     it.y += it.v;
     if (it.y > H + 40) respawn(it, false);
     const x = it.x + Math.sin(t/1000*it.sp + it.p)*it.sw;
     const r = it.wish ? Math.sin(t/1500*it.sp + it.p)*4 : it.r0 + Math.sin(t/1200*it.sp + it.p)*10;
     it.el.style.transform = `translate(${x - it.w/2}px,${it.y}px) rotate(${r.toFixed(1)}deg) scale(${it.z.toFixed(2)})`;
-    it.el.style.opacity = (.35 + .6*(it.z - .55)/.7).toFixed(2);
+    it.el.style.opacity = (.45 + .55*(it.z - .6)/.65).toFixed(2);
   }
 }
 mem.addEventListener('click', e => {
@@ -456,6 +462,10 @@ function unlock(){
   state = 'tree'; t0 = performance.now();          // cây bắt đầu mọc từ lúc mở khóa
   setTimeout(() => state === 'tree' && $('mail').classList.add('hint'), (GROW + 1.2)*1000);
 }
+
+// tải trước mọi ảnh ngay khi mở trang
+photos.forEach(src => { const im = new Image(); im.decoding = 'async'; im.src = src; });
+prepareMemories();
 
 // ---------- Vòng lặp ----------
 addEventListener('resize', resize); resize();
