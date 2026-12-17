@@ -1,0 +1,410 @@
+{
+// ================== CÀI ĐẶT — sửa ở đây ==================
+// Bỏ ảnh vào thư mục images/ rồi ghi tên file, ví dụ ["images/1.jpg", "images/2.jpg"].
+// Để trống thì trang tự tạo ảnh mẫu.
+const PHOTOS = [];
+const WISHES = ["Ấm áp mùa đông ❄️", "Kỷ niệm thật đẹp 🎁", "Bình an & yêu thương ♡", "Luôn rạng rỡ nhé 🎄",
+  "Merry Christmas! 🎁", "Mùa Noel thật vui 🌟", "Giáng sinh an lành ✨", "Ước mơ thành thật ✨", "Mùa đông ấm áp ❄️",
+  "Luôn mỉm cười nhé 😊", "Happy Holidays 🎅", "Cười thật nhiều nha 💫", "Mọi điều tốt đẹp nhất 🍀", "Đêm Noel lung linh 🕯️",
+  "Bên nhau thật lâu ♡", "Năm mới thật rực rỡ 🎆", "Hạnh phúc trọn vẹn 💝", "Sức khỏe dồi dào 🌿", "Ấm lòng mỗi ngày ☕",
+  "Tuyết rơi, nhớ cậu ❄️", "Ông già Noel ghé thăm 🎅", "Có tớ ở đây rồi 🤍", "Mọi ước mơ đều thành sự thật 🌠",
+  "Jingle bells, jingle all the way 🔔", "Cảm ơn vì đã xuất hiện 💌", "Merry Xmas 🦌", "Dịu dàng như tuyết đầu mùa ❄️",
+  "Vui vẻ cả mùa đông ⛄", "Mãi là cô gái đáng yêu 🌸", "Christmas vibes 🎶"];
+// Nhạc: để trống = trang tự chơi Jingle Bells và We Wish You a Merry Christmas.
+// Muốn dùng bài riêng thì bỏ file mp3 vào thư mục music/ và ghi, ví dụ "music/noel.mp3".
+// Nhạc, theo thứ tự ưu tiên: file mp3 riêng -> bài trên YouTube -> nhạc tự tạo (Jingle Bells).
+const MUSIC_FILE = "";                 // ví dụ "music/noel.mp3"; để trống nếu không có file
+const MUSIC_YOUTUBE = "F074LkX6zr4";   // MV chính thức "Hoà Nhịp Giáng Sinh" (MIN x Vincom) trên kênh MIN OFFICIAL
+const MUSIC_START = 58.5;              // giây bắt đầu: câu "Ta đến với nhau không cách rời" (~0:58 trong MV)
+const MUSIC_END = 0;                   // giây kết thúc đoạn rồi quay lại MUSIC_START; 0 = phát hết bài rồi lặp lại
+const LETTER = `Ngoài kia gió đông đã khẽ về, ánh đèn Giáng sinh cũng bắt đầu thắp sáng khắp phố phường. Gửi cậu bức thư nhỏ này cùng thật nhiều hơi ấm giữa mùa đông se lạnh.
+
+Chúc cậu một mùa Giáng sinh thật bình an, luôn giữ được nụ cười rạng rỡ trên môi và có những khoảnh khắc thật trọn vẹn bên gia đình, người thương.
+
+Mong rằng dưới ánh sao đêm Noel, mọi điều dịu dàng nhất và những ước mơ cậu ấp ủ sẽ nhẹ nhàng trở thành hiện thực. Giáng sinh an lành nhé! ❄️✨`;
+const SIGN = "With love, 🎄";
+// ==========================================================
+
+const $ = id => document.getElementById(id);
+const rand = (a, b) => a + Math.random() * (b - a);
+const pick = a => a[Math.floor(Math.random() * a.length)];
+const DPR = Math.min(devicePixelRatio || 1, 1.25);
+let W = innerWidth, H = innerHeight;
+let state = 'tree';            // tree -> reading -> gift
+const t0 = performance.now();
+
+// ---------- Ảnh mẫu ----------
+function samplePhoto(i){
+  const c = document.createElement('canvas'); c.width = 300; c.height = 400; const x = c.getContext('2d');
+  const hs = [[95,40],[20,340],[200,160],[45,15],[150,110],[320,280],[180,210],[0,30]][i % 8];
+  const g = x.createLinearGradient(0,0,0,400); g.addColorStop(0, `hsl(${hs[0]},45%,70%)`); g.addColorStop(1, `hsl(${hs[1]},40%,40%)`);
+  x.fillStyle = g; x.fillRect(0,0,300,400);
+  x.fillStyle = 'rgba(255,255,255,.35)';
+  for (let k=0;k<26;k++){ x.beginPath(); x.arc((k*97 + i*41) % 300, (k*53 + i*29) % 260, 2 + k % 3, 0, 7); x.fill(); }
+  x.fillStyle = 'rgba(255,255,255,.9)';
+  x.beginPath(); x.arc(150,170,42,0,7); x.fill();
+  x.beginPath(); x.ellipse(150,335,82,98,0,Math.PI,0); x.fill();
+  x.font = '44px serif'; x.textAlign = 'center'; x.fillText(['🎄','🎁','⛄','❄️','🦌','🔔','⭐','🎅'][i % 8], 238, 64);
+  x.fillStyle = 'rgba(40,40,40,.75)'; x.font = '600 24px Lora, serif'; x.fillText('Ảnh ' + (i+1), 150, 388);
+  return c.toDataURL('image/jpeg', .82);
+}
+const photos = PHOTOS.length ? PHOTOS : Array.from({length: 24}, (_, i) => samplePhoto(i));
+
+// ---------- Canvas ----------
+const sky = $('sky'), sk = sky.getContext('2d');
+const tree = $('tree'), tc = tree.getContext('2d');
+const fly = $('fly'), fc = fly.getContext('2d');
+function resize(){
+  W = innerWidth; H = innerHeight;
+  for (const c of [sky, tree, fly]){ c.width = W*DPR; c.height = H*DPR; c.getContext('2d').setTransform(DPR,0,0,DPR,0,0); }
+  layoutTree(); paintStars();
+}
+
+// ---------- Bầu trời: sao + tuyết ----------
+const stars = Array.from({length: 220}, () => ({x: Math.random(), y: Math.random()*.85, r: rand(.3, 1.1), p: rand(0, 6)}));
+const snow = Array.from({length: 70}, () => ({x: Math.random(), y: Math.random(), r: rand(.6, 1.8), v: rand(.00025, .0008), w: rand(0, 6)}));
+const starLayer = document.createElement('canvas');
+function paintStars(){
+  starLayer.width = W*DPR; starLayer.height = H*DPR; const x = starLayer.getContext('2d'); x.scale(DPR, DPR); x.fillStyle = '#dfe9f5';
+  stars.forEach((s, i) => { if (i % 6){ x.globalAlpha = .25 + .4*Math.random(); x.fillRect(s.x*W, s.y*H, s.r*1.6, s.r*1.6); } });
+}
+function drawSky(t){
+  sk.clearRect(0,0,W,H);
+  sk.drawImage(starLayer, 0, 0, W, H);
+  sk.fillStyle = '#dfe9f5';
+  for (let i = 0; i < stars.length; i += 6){ const s = stars[i]; sk.globalAlpha = .35 + .35*Math.sin(t/700 + s.p); sk.fillRect(s.x*W, s.y*H, s.r*1.8, s.r*1.8); }
+  for (const f of snow){ f.y += f.v; f.w += .01; if (f.y > 1) { f.y = -.02; f.x = Math.random(); }
+    sk.globalAlpha = .55; sk.fillStyle = '#fff'; sk.fillRect(f.x*W + Math.sin(f.w)*12, f.y*H, f.r*1.5, f.r*1.5); }
+  sk.globalAlpha = 1;
+}
+
+// ---------- Cây thông 3D bằng hạt ----------
+const TEALS = ['#a9e3cf','#c4efe0','#8fd6bf','#dff7ee','#b8e8f0','#9ccfc0'];
+let T = {}, dots = [], orns = [], gifts = [], garland = [];
+const GROW = 3.6;              // giây để cây mọc xong
+let rot = 0, rotVel = .006, dragX = null;   // góc xoay quanh thân cây
+const TILT = .22;              // nhìn hơi từ trên xuống
+function radiusAt(h){ const tier = (h*5) % 1; return T.BW * (1 - h) * (.8 + .22*(1 - tier)); }
+function layoutTree(){
+  const hillH = Math.max(90, Math.min(H*.17, 170));
+  const baseY = H - hillH*.80;
+  const TH = Math.min(H*.6, W*1.05);
+  const BW = TH*.36;
+  T = {cx: W/2, baseY, TH, BW, topY: baseY - TH};
+  const n = W < 600 ? 2200 : 3800;
+  dots = Array.from({length: n}, () => {
+    const h = Math.pow(Math.random(), 1.2) * .97 + .015;
+    const bright = Math.random() < .07;
+    return { h, ang: rand(0, 6.283), rf: .45 + .55*Math.sqrt(Math.random()), dy: rand(-4, 4),
+      r: bright ? rand(1.4, 2.4) : rand(.5, 1.4),
+      c: bright ? pick(['#fff6d8','#ffd98a','#ffc2d6','#d6f2ff']) : pick(TEALS),
+      a: bright ? 1 : rand(.45, .9), p: rand(0, 6), sx: 0, sy: 0, vx: 0, vy: 0 };
+  }).sort((a, b) => a.c < b.c ? -1 : 1);
+  // dây kim tuyến: xoắn ốc quanh cây
+  garland = [];
+  for (let i = 0; i <= 420; i++){ const u = i/420, h = .06 + u*.8; garland.push({h, ang: u*Math.PI*2*4.5, rf: 1.03}); }
+  orns = Array.from({length: Math.round(TH/6)}, () => ({ h: rand(.06, .9), ang: rand(0, 6.283), rf: .97, r: rand(2.2, 3.8),
+    c: pick(['#ff9ec0','#ffd98a','#9fd8ff','#f5f5ff','#e7a6ff']), bow: Math.random() < .5 }));
+  const gw = BW*.17;
+  gifts = [[-2.4,.9],[-1.3,1.1],[-.2,.8],[1,1.15],[2.2,.9],[3.1,.7]].map(([o, s], i) => ({ x: T.cx + o*gw*.95 - gw/2, w: gw*s, h: gw*s*(.8 + (i%2)*.25), c: i % 2 ? '#f1e6c8' : '#e9eef7' }));
+}
+// chiếu một điểm 3D (h, góc, tỉ lệ bán kính) ra màn hình
+function proj(h, ang, rf, dy = 0){
+  const r = radiusAt(h) * rf, X = r*Math.cos(ang + rot), Z = r*Math.sin(ang + rot), Y = h*T.TH;
+  const f = T.TH*2.6, k = f / (f + Z);
+  const cy0 = T.baseY - T.TH*.5;
+  return { x: T.cx + X*k, y: cy0 + ((T.baseY - Y + dy) - cy0)*k + Z*TILT*.35, k, depth: Z / (T.BW || 1) };   // depth -1 = gần, 1 = xa
+}
+let burst = 0;
+function drawTree(t){
+  tc.clearRect(0,0,W,H);
+  const sec = (t - t0)/1000;
+  const grow = Math.min(1, sec / GROW);
+  const fade = burst ? Math.max(0, 1 - (t - burst)/2200) : 1;
+  if (burst && fade <= 0) return;
+  if (!burst && dragX === null) rot += rotVel;
+  if (dragX === null) rotVel += (.006*Math.sign(rotVel || 1) - rotVel) * .02;   // quán tính rồi về tốc độ tự xoay
+  const {cx, baseY, TH, BW, topY} = T;
+
+  if (!burst){
+    tc.globalAlpha = Math.min(1, sec*3);
+    tc.fillStyle = '#6b4a2f'; tc.fillRect(cx - BW*.045, baseY - TH*.07, BW*.09, TH*.08);
+    tc.fillStyle = '#a07650';
+    for (let k=0;k<20;k++) tc.fillRect(cx - BW*.04 + (k%4)*BW*.022, baseY - TH*.065 + Math.floor(k/4)*TH*.014, 1.4, 1.4);
+  }
+  let lastC = '';
+  for (const d of dots){
+    const k = Math.min(1, (grow*1.08 - d.h) * 6);
+    if (k <= 0) continue;
+    let x, y, shade = 1, size = d.r;
+    if (burst){ if (!d.sx) continue; d.sx += d.vx; d.sy += d.vy; d.vy -= .015; d.vx *= .99; x = d.sx; y = d.sy; }
+    else {
+      const q = proj(d.h, d.ang, d.rf, d.dy + (1 - k)*18);
+      x = d.sx = q.x; y = d.sy = q.y; shade = .35 + .65*(1 - (q.depth + 1)/2); size = d.r*q.k;
+    }
+    tc.globalAlpha = d.a * k * fade * shade * (.7 + .3*Math.sin(t/380 + d.p));
+    if (d.c !== lastC){ tc.fillStyle = lastC = d.c; } tc.fillRect(x - size/2, y - size/2, size, size);
+  }
+  if (burst){ tc.globalAlpha = 1; return; }
+
+  // kim tuyến xoắn ốc: gom đoạn theo độ sâu (5 nhóm), mỗi nhóm vẽ 2 lần (lớp sáng mờ + sợi chính) thay cho shadowBlur
+  const buckets = [[], [], [], [], []]; let prev = null;
+  for (const g of garland){
+    if (g.h > grow*1.08) break;
+    const q = proj(g.h, g.ang, g.rf);
+    if (prev) buckets[Math.min(4, Math.floor((1 - (q.depth + 1)/2) * 5))].push(prev.x, prev.y, q.x, q.y);
+    prev = q;
+  }
+  tc.lineCap = 'round';
+  buckets.forEach((seg, i) => {
+    if (!seg.length) return;
+    tc.beginPath(); for (let j = 0; j < seg.length; j += 4){ tc.moveTo(seg[j], seg[j+1]); tc.lineTo(seg[j+2], seg[j+3]); }
+    const a = .15 + .85*(i + .5)/5;
+    tc.globalAlpha = a*.25; tc.strokeStyle = '#ffd98a'; tc.lineWidth = 5; tc.stroke();
+    tc.globalAlpha = a; tc.strokeStyle = '#f3cf7a'; tc.lineWidth = 1.7; tc.stroke();
+  });
+  for (const o of orns){
+    const k = Math.min(1, (grow*1.08 - o.h) * 5); if (k <= 0) continue;
+    const q = proj(o.h, o.ang, o.rf), r = o.r*q.k;
+    tc.globalAlpha = k * (.2 + .8*(1 - (q.depth + 1)/2)) * (.75 + .25*Math.sin(t/300 + o.ang*9));
+    tc.strokeStyle = o.c; tc.lineWidth = 1.2;
+    if (o.bow){ tc.beginPath(); tc.ellipse(q.x - r*.7, q.y, r*.7, r*.5, 0, 0, 7); tc.ellipse(q.x + r*.7, q.y, r*.7, r*.5, 0, 0, 7); tc.stroke(); }
+    else { tc.fillStyle = o.c; tc.beginPath(); tc.arc(q.x, q.y, r*.8, 0, 7); tc.fill(); }
+  }
+  const gk = Math.min(1, Math.max(0, (sec - GROW*.9) / 1));
+  if (gk > 0){
+    tc.globalAlpha = gk * .9; tc.lineWidth = 1.2;
+    for (const g of gifts){
+      const y = baseY + 2 - g.h;
+      tc.strokeStyle = g.c; tc.strokeRect(g.x, y, g.w, g.h);
+      tc.beginPath(); tc.moveTo(g.x + g.w/2, y); tc.lineTo(g.x + g.w/2, y + g.h); tc.moveTo(g.x, y + g.h*.3); tc.lineTo(g.x + g.w, y + g.h*.3); tc.stroke();
+      tc.beginPath(); tc.ellipse(g.x + g.w/2 - 4, y - 3, 4, 3, 0, 0, 7); tc.ellipse(g.x + g.w/2 + 4, y - 3, 4, 3, 0, 0, 7); tc.stroke();
+    }
+  }
+  const sk2 = Math.min(1, Math.max(0, (sec - GROW) / .8));
+  if (sk2 > 0){
+    const top = proj(.985, 0, 0), sx = top.x, sy = top.y - 6, R = Math.max(9, TH*.03) * (1 + .06*Math.sin(t/260));
+    const g = tc.createRadialGradient(sx, sy, 0, sx, sy, R*3.2);
+    g.addColorStop(0, 'rgba(255,225,150,.55)'); g.addColorStop(1, 'rgba(255,225,150,0)');
+    tc.globalAlpha = sk2; tc.fillStyle = g; tc.beginPath(); tc.arc(sx, sy, R*3.2, 0, 7); tc.fill();
+    tc.fillStyle = '#ffdc7a'; tc.beginPath();
+    const spin = Math.cos(rot*1.5);                       // sao xoay theo cây (dẹt lại khi quay nghiêng)
+    for (let i=0;i<10;i++){ const r = i%2 ? R*.45 : R, a = -Math.PI/2 + i*Math.PI/5; tc.lineTo(sx + r*Math.cos(a)*(.35 + .65*Math.abs(spin)), sy + r*Math.sin(a)); }
+    tc.fill();
+  }
+  tc.globalAlpha = 1;
+}
+// kéo để xoay cây
+tree.addEventListener('pointerdown', e => { if (state !== 'tree') return; dragX = e.clientX; tree.setPointerCapture(e.pointerId); tree.classList.add('drag'); });
+tree.addEventListener('pointermove', e => { if (dragX === null) return; const dx = e.clientX - dragX; rot += dx*.008; rotVel = Math.max(-.08, Math.min(.08, dx*.004)) || rotVel; dragX = e.clientX; });
+const endDrag = () => { dragX = null; tree.classList.remove('drag'); };
+tree.addEventListener('pointerup', endDrag); tree.addEventListener('pointercancel', endDrag);
+addEventListener('keydown', e => { if (state !== 'tree') return; if (e.key === 'ArrowLeft') rotVel = -.05; if (e.key === 'ArrowRight') rotVel = .05; });
+
+// ---------- Bướm nét sáng ----------
+const bflies = Array.from({length: 9}, (_, i) => ({
+  x: rand(.05, .95), y: rand(.08, .7), a: rand(0, 6.28), s: rand(12, 19), sp: rand(.0006, .0012),
+  f: rand(5, 8), p: rand(0, 6), c: ['#d8c8ff','#cfe3ff','#ffd98a','#f3c4ff','#e9eaff'][i % 5] }));
+let flyAlpha = 0;
+function drawFlies(t){
+  fc.clearRect(0,0,W,H);
+  const sec = (t - t0)/1000;
+  const target = state === 'gift' ? 0 : sec > GROW + .4 ? 1 : 0;
+  flyAlpha += (target - flyAlpha) * .03;
+  if (flyAlpha < .01) return;
+  fc.lineWidth = 1.3; fc.lineJoin = 'round';
+  for (const b of bflies){
+    b.a += Math.sin(t/900 + b.p) * .03;
+    b.x += Math.cos(b.a) * b.sp; b.y += Math.sin(b.a) * b.sp * .8;
+    if (b.x < .03 || b.x > .97) b.a = Math.PI - b.a;
+    if (b.y < .05 || b.y > .75) b.a = -b.a;
+    b.x = Math.min(.97, Math.max(.03, b.x)); b.y = Math.min(.75, Math.max(.05, b.y));
+    const x = b.x*W, y = b.y*H, flap = .25 + .75*Math.abs(Math.sin(t/1000*b.f + b.p)), s = b.s * Math.min(1.2, Math.max(.75, W/1100));
+    fc.save(); fc.translate(x, y); fc.rotate(Math.cos(b.a)*.35);
+    fc.strokeStyle = b.c;
+    for (const side of [-1, 1]){
+      fc.save(); fc.scale(side*flap, 1); fc.beginPath();
+      fc.moveTo(0, 0); fc.bezierCurveTo(s*.2, -s*1.2, s*1.1, -s*1.05, s*.75, -s*.15); fc.closePath();
+      fc.moveTo(0, 0); fc.bezierCurveTo(s*.85, s*.05, s*.85, s*.85, s*.25, s*.7); fc.closePath();
+      fc.globalAlpha = flyAlpha*.22; fc.lineWidth = 4; fc.stroke();
+      fc.globalAlpha = flyAlpha*.95; fc.lineWidth = 1.3; fc.stroke(); fc.restore();
+    }
+    fc.beginPath(); fc.moveTo(0, -s*.35); fc.lineTo(0, s*.45); fc.stroke();
+    fc.restore();
+  }
+  fc.globalAlpha = 1;
+}
+
+// ---------- Thư ----------
+$('letterText').textContent = LETTER;
+$('sign').textContent = SIGN;
+setTimeout(() => state === 'tree' && $('mail').classList.add('hint'), (GROW + 1.2)*1000);
+$('mail').addEventListener('click', () => {
+  state = 'reading'; $('mail').classList.remove('hint');
+  document.body.classList.add('reading'); $('letterWrap').classList.add('show'); $('openGift').focus({preventScroll: true});
+});
+function closeLetter(){ state = 'tree'; document.body.classList.remove('reading'); $('letterWrap').classList.remove('show'); }
+$('closeLetter').addEventListener('click', closeLetter);
+$('letterWrap').addEventListener('click', e => { if (e.target === e.currentTarget) closeLetter(); });
+addEventListener('keydown', e => { if (e.key === 'Escape'){ if ($('lightbox').classList.contains('show')){ $('lightbox').classList.remove('show'); paused = false; } else if (state === 'reading') closeLetter(); } });
+
+// ---------- Mở quà: cây tan ra, ảnh + lời chúc trôi 3D ----------
+$('openGift').addEventListener('click', () => {
+  $('letterWrap').classList.remove('show'); document.body.classList.remove('reading');
+  state = 'gift'; burst = performance.now();
+  for (const d of dots){ const a = rand(0, 6.28), sp = rand(.3, 2.2); d.vx = Math.cos(a)*sp; d.vy = Math.sin(a)*sp - .6; }
+  setTimeout(buildMemories, 1600);
+});
+const mem = $('memories'); let items = [];
+// mỗi tấm ảnh / câu chúc rơi từ trên xuống, chạm đáy thì quay lại đỉnh: vòng lặp vô hạn
+function respawn(it, first){
+  it.z = rand(.55, 1.25);                                   // nhỏ = ở xa, rơi chậm, mờ hơn
+  it.x = rand(.04, .96) * W;
+  it.y = first ? rand(-H*1.2, H*.2) : rand(-it.h*2 - 160, -it.h*1.5);
+  it.v = (.45 + it.z*.75) * (H/800 + .4);
+  it.sw = rand(10, 34); it.sp = rand(.4, 1); it.p = rand(0, 6); it.r0 = rand(-14, 14);
+  it.el.style.zIndex = Math.round(it.z*100);
+}
+function buildMemories(){
+  const small = W < 600, nPh = Math.max(small ? 14 : 24, photos.length);
+  const list = [...Array.from({length: nPh}, (_, i) => ({ph: photos[i % photos.length]})), ...(small ? WISHES.slice(0, 16) : WISHES).map(w => ({w}))]
+    .sort(() => Math.random() - .5);
+  mem.innerHTML = list.map(o => o.ph ? `<div class="m ph"><img alt="Ảnh kỷ niệm"></div>` : `<div class="m wish"></div>`).join('');
+  items = [...mem.children].map((el, i) => {
+    const o = list[i];
+    if (o.ph) el.querySelector('img').src = o.ph; else el.textContent = o.w;
+    const it = {el, w: el.offsetWidth, h: el.offsetHeight, wish: !!o.w};
+    respawn(it, true); return it;
+  });
+  document.body.classList.add('gift');
+}
+let paused = false;
+function drawMemories(t){
+  if (!items.length || paused) return;
+  for (const it of items){
+    it.y += it.v;
+    if (it.y > H + 40) respawn(it, false);
+    const x = it.x + Math.sin(t/1000*it.sp + it.p)*it.sw;
+    const r = it.wish ? Math.sin(t/1500*it.sp + it.p)*4 : it.r0 + Math.sin(t/1200*it.sp + it.p)*10;
+    it.el.style.transform = `translate(${x - it.w/2}px,${it.y}px) rotate(${r.toFixed(1)}deg) scale(${it.z.toFixed(2)})`;
+    it.el.style.opacity = (.35 + .6*(it.z - .55)/.7).toFixed(2);
+  }
+}
+mem.addEventListener('click', e => {
+  const hit = e.target.closest('.ph');
+  if (hit){ $('lightImg').src = hit.querySelector('img').src; $('lightImg').alt = 'Ảnh kỷ niệm phóng to'; $('lightbox').classList.add('show'); paused = true; }
+});
+$('lightbox').addEventListener('click', () => { $('lightbox').classList.remove('show'); paused = false; });
+
+
+// ---------- Nhạc Giáng sinh ----------
+// Tự tổng hợp bằng Web Audio (hai bài dân gian, không có bản quyền): giai điệu + chuông + bass + tiếng lục lạc.
+const NOTE = n => { const m = n.match(/^([A-G])(#?)(\d)$/); const i = {C:0,D:2,E:4,F:5,G:7,A:9,B:11}[m[1]] + (m[2] ? 1 : 0); return 440 * Math.pow(2, (i + (m[3] - 4)*12 - 9)/12); };
+const parse = str => str.trim().split(/\s+/).map(t => { const [n, d] = t.split(':'); return [n === 'R' ? 0 : NOTE(n), parseFloat(d)]; });
+const SONGS = [
+  { bpm: 168, bass: 'C3:2 C3:2 C3:2 C3:2 C3:2 C3:2 C3:2 C3:2 F3:2 F3:2 C3:2 C3:2 D3:2 D3:2 G3:2 G3:2 C3:2 C3:2 C3:2 C3:2 C3:2 C3:2 C3:2 C3:2 F3:2 F3:2 C3:2 C3:2 G3:2 G3:2 C3:4',
+    mel: 'E5:1 E5:1 E5:2 E5:1 E5:1 E5:2 E5:1 G5:1 C5:1.5 D5:.5 E5:4 F5:1 F5:1 F5:1.5 F5:.5 F5:1 E5:1 E5:1 E5:.5 E5:.5 E5:1 D5:1 D5:1 E5:1 D5:2 G5:2 E5:1 E5:1 E5:2 E5:1 E5:1 E5:2 E5:1 G5:1 C5:1.5 D5:.5 E5:4 F5:1 F5:1 F5:1 F5:1 F5:1 E5:1 E5:1 E5:.5 E5:.5 G5:1 G5:1 F5:1 D5:1 C5:4' },
+  { bpm: 150, bass: 'G2:1 G3:3 C3:3 A2:3 D3:3 B2:3 E3:3 C3:1.5 D3:1.5 G3:3 R:1',
+    mel: 'D5:1 G5:1 G5:.5 A5:.5 G5:.5 F#5:.5 E5:1 C5:1 E5:1 A5:1 A5:.5 B5:.5 A5:.5 G5:.5 F#5:1 D5:1 D5:1 B5:1 B5:.5 C6:.5 B5:.5 A5:.5 G5:1 E5:1 D5:.5 D5:.5 E5:1 A5:1 F#5:1 G5:3 R:1' }
+];
+let actx = null, master = null, songIx = 0, nextTimer = null, playing = false, audioEl = null;
+function tone(f, t, dur, type, vol, decay){
+  const o = actx.createOscillator(), g = actx.createGain();
+  o.type = type; o.frequency.value = f;
+  g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + .01);
+  g.gain.exponentialRampToValueAtTime(.0008, t + (decay || dur));
+  o.connect(g).connect(master); o.start(t); o.stop(t + (decay || dur) + .05);
+}
+function jingle(t){
+  const len = actx.sampleRate * .08, buf = actx.createBuffer(1, len, actx.sampleRate), d = buf.getChannelData(0);
+  for (let i=0;i<len;i++) d[i] = (Math.random()*2 - 1) * Math.pow(1 - i/len, 3);
+  const src = actx.createBufferSource(), hp = actx.createBiquadFilter(), g = actx.createGain();
+  hp.type = 'highpass'; hp.frequency.value = 6500; g.gain.value = .09;
+  src.buffer = buf; src.connect(hp).connect(g).connect(master); src.start(t);
+}
+function playSong(){
+  const song = SONGS[songIx % SONGS.length]; songIx++;
+  const beat = 60 / song.bpm, start = actx.currentTime + .1;
+  let t = start;
+  for (const [f, d] of parse(song.mel)){
+    if (f){ tone(f, t, d*beat*.9, 'triangle', .16, d*beat*.95); tone(f*2, t, .5, 'sine', .05, .9); }   // giai điệu + tiếng chuông
+    t += d*beat;
+  }
+  const end = t; t = start;
+  for (const [f, d] of parse(song.bass)){ if (f) tone(f, t, d*beat, 'sine', .14, d*beat*.9); t += d*beat; }
+  for (let b = start; b < end; b += beat) jingle(b);
+  nextTimer = setTimeout(() => playing && playSong(), (end - actx.currentTime + 1.4) * 1000);
+}
+
+// --- YouTube: trình phát ẩn, chỉ lấy tiếng ---
+let ytPlayer = null, ytReady = false, ytFailed = !MUSIC_YOUTUBE, ytLoop = null;
+if (MUSIC_YOUTUBE){
+  const box = document.createElement('div'); box.id = 'ytBox';
+  box.style.cssText = 'position:fixed;left:0;bottom:0;width:200px;height:200px;opacity:0;pointer-events:none;z-index:-1';
+  box.innerHTML = '<div id="ytPlayer"></div>'; document.body.appendChild(box);
+  window.onYouTubeIframeAPIReady = () => {
+    try {
+      ytPlayer = new YT.Player('ytPlayer', { width: 200, height: 200, videoId: MUSIC_YOUTUBE,
+        playerVars: { start: Math.floor(MUSIC_START), controls: 0, playsinline: 1, disablekb: 1, rel: 0 },
+        events: {
+          onReady: () => { ytReady = true; if (playing && !actx) ytPlay(); },
+          onError: () => { ytFailed = true; if (playing){ playing = false; startMusic(); } },
+          onStateChange: e => { if (e.data === 0 && playing) ytPlay(); }       // hết bài -> lặp lại từ MUSIC_START
+        } });
+    } catch (err) { ytFailed = true; }
+  };
+  const tag = document.createElement('script'); tag.src = 'https://www.youtube.com/iframe_api';
+  tag.onerror = () => { ytFailed = true; };
+  document.head.appendChild(tag);
+  setTimeout(() => { if (!ytReady) ytFailed = true; }, 8000);   // bị chặn (ví dụ trong bản xem trước) thì dùng nhạc tự tạo
+}
+let ytStarted = false;
+function ytPlay(){
+  if (!ytStarted || ytPlayer.getPlayerState() === 0){ ytPlayer.seekTo(MUSIC_START, true); ytStarted = true; }
+  ytPlayer.setVolume(80); ytPlayer.playVideo();
+  clearInterval(ytLoop);
+  if (MUSIC_END) ytLoop = setInterval(() => { if (playing && ytPlayer.getCurrentTime() >= MUSIC_END) ytPlayer.seekTo(MUSIC_START, true); }, 300);
+}
+async function startMusic(){
+  if (playing) return;
+  playing = true; document.body.classList.add('heard'); $('music').classList.add('on'); $('music').setAttribute('aria-label', 'Tắt nhạc');
+  try {
+    if (MUSIC_FILE){
+      if (!audioEl){
+        audioEl = new Audio(MUSIC_FILE); audioEl.preload = 'auto';
+        audioEl.addEventListener('loadedmetadata', () => { audioEl.currentTime = MUSIC_START; }, {once: true});
+        // lặp lại đúng đoạn đã chọn
+        audioEl.addEventListener('timeupdate', () => { if (MUSIC_END && audioEl.currentTime >= MUSIC_END) audioEl.currentTime = MUSIC_START; });
+        audioEl.addEventListener('ended', () => { audioEl.currentTime = MUSIC_START; audioEl.play(); });
+      }
+      try { await audioEl.play(); return; }
+      catch (err) { audioEl = null; }   // không mở được file thì dùng nhạc tự tạo
+    }
+    if (!ytFailed){
+      if (ytReady) ytPlay();
+      else setTimeout(() => { if (playing && !ytReady){ ytFailed = true; playing = false; startMusic(); } }, 8000);
+      return;
+    }
+    actx = new (window.AudioContext || window.webkitAudioContext)();
+    master = actx.createGain(); master.gain.value = .55; master.connect(actx.destination);
+    await actx.resume(); playSong();
+  } catch (e) { stopMusic(); }
+}
+function stopMusic(){
+  playing = false; $('music').classList.remove('on'); $('music').setAttribute('aria-label', 'Bật nhạc');
+  clearTimeout(nextTimer);
+  if (audioEl) audioEl.pause();
+  if (ytPlayer && ytReady) ytPlayer.pauseVideo();
+  clearInterval(ytLoop);
+  if (actx){ actx.close(); actx = null; }
+}
+$('music').addEventListener('click', e => { e.stopPropagation(); playing ? stopMusic() : startMusic(); });
+// trình duyệt chỉ cho phát nhạc sau lần chạm đầu tiên, nên nhạc tự bật khi em chạm vào trang lần đầu
+let firstTouch = true;
+addEventListener('pointerdown', () => { if (firstTouch){ firstTouch = false; startMusic(); } }, {capture: true});
+
+// ---------- Vòng lặp ----------
+addEventListener('resize', resize); resize();
+// khi đang đọc thư, nền bị làm mờ nên dừng vẽ cảnh phía sau cho nhẹ máy
+(function loop(t){ if (state !== 'reading'){ drawSky(t); drawTree(t); drawFlies(t); drawMemories(t); } requestAnimationFrame(loop); })(performance.now());
+}

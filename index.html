@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Món quà Giáng sinh</title>
+<meta name="claude:search" content="A Christmas gift web page. A glowing Christmas tree grows out of thousands of particles on a snowy night hill while line-art butterflies flutter around. A letter button opens a Merry Christmas card, and opening the gift turns the sky into a slowly rotating 3D cloud of photos and short wishes.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,500;0,700;1,400;1,600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="world" id="world">
+  <canvas id="sky"></canvas>
+  <canvas id="tree"></canvas>
+  <div class="memories" id="memories" aria-label="Ảnh và lời chúc"></div>
+  <canvas id="fly"></canvas>
+  <svg class="hill" viewBox="0 0 1440 200" preserveAspectRatio="none" aria-hidden="true">
+    <defs><linearGradient id="snow" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f4f7fb"/><stop offset="1" stop-color="#aebdd0"/></linearGradient></defs>
+    <path d="M0 70 C 260 120 470 20 760 38 S 1220 110 1440 60 V200 H0Z" fill="url(#snow)"/>
+  </svg>
+</div>
+
+<button class="mail" id="mail" aria-label="Mở thư">
+  <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg>
+</button>
+
+<section class="letter-wrap" id="letterWrap">
+  <article class="letter" role="dialog" aria-label="Thư Giáng sinh">
+    <svg class="holly" viewBox="0 0 60 40" aria-hidden="true">
+      <path d="M4 14c6-8 14-8 20-2-6 1-8 5-8 10-4-5-8-6-12-8z" fill="#3f8a5a"/>
+      <path d="M22 10c8-6 16-4 22 2-6 0-9 4-10 9-3-6-7-8-12-11z" fill="#2f7048"/>
+      <circle cx="10" cy="24" r="4" fill="#e0475a"/><circle cx="18" cy="30" r="4" fill="#e0475a"/><circle cx="14" cy="34" r="3" fill="#f0c25a"/>
+    </svg>
+    <span class="flake" aria-hidden="true">❄</span><span class="spark" aria-hidden="true">★</span>
+    <button class="close" id="closeLetter" aria-label="Đóng thư">×</button>
+    <h2>Merry Christmas</h2>
+    <div class="text" id="letterText"></div>
+    <p class="sign" id="sign"></p>
+    <div class="foot">
+      <span class="gift-ico" aria-hidden="true">🎁</span>
+      <button class="gift-btn" id="openGift">Mở quà 🎁</button>
+      <span class="tree-ico" aria-hidden="true">🎄</span>
+    </div>
+  </article>
+</section>
+
+<button class="music" id="music" aria-label="Bật nhạc">
+  <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M9 17.5A2.5 2.5 0 1 1 7 15V5l12-2v11.5a2.5 2.5 0 1 1-2-2.45V7.3L9 8.6z"/></svg>
+</button>
+<p class="tap" id="tap">Chạm để bật nhạc 🎶</p>
+
+<div class="lightbox" id="lightbox"><img id="lightImg" alt=""></div>
+
+<script src="script.js"></script>
+</body>
+</html>

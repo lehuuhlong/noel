@@ -1,0 +1,66 @@
+/*
+VOICE: dịu, lấp lánh, như một tấm thiệp Giáng sinh mở ra trong đêm tuyết
+IDEA: cây thông mọc lên từ hàng nghìn hạt sáng, rồi tan ra thành một bầu trời kỷ niệm
+PICTURE: cây thông hạt ở giữa, bướm nét sáng bay quanh, đồi tuyết trắng dưới chân
+COLOUR and TYPE: xanh đêm #0b1a2a, ánh xanh lục giữa trời, tuyết trắng, vàng sao #ffd98a, đỏ #d9475a; Lora nghiêng
+LAYOUT: một cảnh duy nhất full màn hình, nút thư tròn ở giữa đáy
+*/
+*{margin:0;padding:0;box-sizing:border-box;min-width:0}
+html,body{height:100%;overflow:hidden;background:#0a1624}
+body{font:16px/1.6 "Lora",Georgia,serif;color:#fff}
+.world{position:fixed;inset:0;background:
+  radial-gradient(ellipse 55% 45% at 50% 42%,rgba(30,110,95,.55),transparent 70%),
+  linear-gradient(#0b1726,#0e2330 60%,#10283a);transition:filter .8s,transform .8s}
+body.reading .world{filter:blur(4px) brightness(.55)}
+canvas{position:absolute;inset:0;width:100%;height:100%}
+#fly{pointer-events:none}
+.hill{position:absolute;left:0;right:0;bottom:0;width:100%;height:clamp(90px,17vh,170px);pointer-events:none}
+
+.mail{position:fixed;left:50%;bottom:clamp(14px,3vh,26px);transform:translateX(-50%);z-index:5;width:44px;height:44px;border-radius:50%;border:none;display:grid;place-items:center;background:#1d2a38;color:#e8eef5;cursor:pointer;box-shadow:0 2px 10px rgba(0,0,0,.35);transition:opacity .6s}
+.mail::after{content:"";position:absolute;inset:-4px;border-radius:50%;border:2px solid rgba(255,217,138,.7);opacity:0}
+.mail.hint::after{animation:ring 1.8s infinite}
+@keyframes ring{0%{transform:scale(.9);opacity:.9}100%{transform:scale(1.5);opacity:0}}
+.mail:focus-visible,.gift-btn:focus-visible,.close:focus-visible{outline:2px solid #ffd98a;outline-offset:3px}
+body.reading .mail,body.gift .mail{opacity:0;pointer-events:none}
+
+/* Lá thư */
+.letter-wrap{position:fixed;inset:0;z-index:6;display:grid;place-items:center;padding:16px;opacity:0;pointer-events:none;transition:opacity .6s}
+.letter-wrap.show{opacity:1;pointer-events:auto}
+.letter{position:relative;width:min(400px,100%);max-height:94vh;overflow:auto;padding:30px 28px 20px;border-radius:12px;
+  background:linear-gradient(170deg,rgba(28,66,72,.93),rgba(16,40,50,.95));border:1px solid rgba(160,220,210,.28);
+  box-shadow:0 24px 70px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.12);transform:translateY(24px) scale(.96);transition:transform .7s cubic-bezier(.2,.9,.3,1.15)}
+.letter-wrap.show .letter{transform:none}
+.holly{position:absolute;left:8px;top:4px;width:46px}
+.flake{position:absolute;right:46px;top:12px;color:#d9ecff;font-size:17px}
+.spark{position:absolute;right:40px;top:34px;color:#ffd98a;font-size:9px}
+.close{position:absolute;right:10px;top:10px;width:26px;height:26px;border-radius:50%;border:1px solid rgba(255,255,255,.45);background:transparent;color:#fff;font-size:16px;line-height:1;cursor:pointer}
+.letter h2{font:italic 600 clamp(30px,7vw,36px)/1.15 "Lora",serif;color:#ffd98a;margin:4px 0 14px 4px;text-shadow:0 0 16px rgba(255,217,138,.35)}
+.text{font-style:italic;font-size:14.5px;color:#e9f1f3;white-space:pre-wrap}
+.sign{text-align:right;font-style:italic;font-size:14px;margin-top:10px;color:#e9f1f3}
+.foot{display:flex;align-items:flex-end;gap:10px;margin-top:6px}
+.gift-ico{font-size:24px}.tree-ico{font-size:34px;margin-left:auto}
+.gift-btn{padding:7px 18px;border:none;border-radius:999px;background:#d9475a;color:#fff;font:600 13px "Lora",serif;cursor:pointer;box-shadow:0 4px 14px rgba(217,71,90,.5);transition:transform .15s}
+.gift-btn:hover{transform:scale(1.06)}
+
+/* Bầu trời kỷ niệm */
+.memories{position:absolute;inset:0;overflow:hidden;opacity:0;pointer-events:none;transition:opacity 1.6s}
+body.gift .memories{opacity:1;pointer-events:auto}
+#tree{cursor:grab;touch-action:pan-y}#tree.drag{cursor:grabbing}
+body.gift #tree{pointer-events:none}
+.m{position:absolute;left:0;top:0;will-change:transform,opacity;transform-origin:center}
+.m.ph{width:58px;aspect-ratio:3/4;border-radius:4px;overflow:hidden;box-shadow:0 4px 14px rgba(0,0,0,.45);cursor:pointer;background:#ccc}
+.m.ph img{width:100%;height:100%;object-fit:cover;display:block;pointer-events:none}
+.m.wish{font-style:italic;font-size:14px;white-space:nowrap;color:#f2f6fa;text-shadow:0 1px 6px rgba(0,0,0,.6);pointer-events:none}
+.lightbox{position:fixed;inset:0;z-index:8;display:grid;place-items:center;backdrop-filter:blur(7px);-webkit-backdrop-filter:blur(7px);background:rgba(5,14,24,.45);opacity:0;pointer-events:none;transition:opacity .45s}
+.lightbox.show{opacity:1;pointer-events:auto}
+.lightbox img{max-width:min(80vw,440px);max-height:80vh;border-radius:6px;box-shadow:0 20px 60px rgba(0,0,0,.6);transform:scale(.4);transition:transform .5s cubic-bezier(.2,.9,.3,1.1)}
+.lightbox.show img{transform:none}
+
+.music{position:fixed;right:clamp(14px,3vw,26px);bottom:clamp(14px,3vh,26px);z-index:7;width:44px;height:44px;border-radius:50%;border:1px solid rgba(255,255,255,.25);display:grid;place-items:center;background:rgba(29,42,56,.85);color:#e8eef5;cursor:pointer;opacity:.75;transition:opacity .3s,background .3s}
+.music.on{opacity:1;background:rgba(40,110,90,.9);animation:spin 5s linear infinite}
+.music:focus-visible{outline:2px solid #ffd98a;outline-offset:3px}
+@keyframes spin{to{transform:rotate(360deg)}}
+.tap{position:fixed;left:50%;top:clamp(14px,3vh,24px);transform:translateX(-50%);z-index:5;font-style:italic;font-size:14px;color:rgba(232,238,245,.8);pointer-events:none;transition:opacity .8s;white-space:nowrap}
+body.heard .tap{opacity:0}
+@media(max-width:600px){.m.ph{width:46px}.m.wish{font-size:12px}}
+@media (prefers-reduced-motion:reduce){*{animation-duration:.01s!important;transition-duration:.01s!important}}
