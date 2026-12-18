@@ -59,7 +59,7 @@ const tree = $('tree'), tc = tree.getContext('2d');
 const fly = $('fly'), fc = fly.getContext('2d');
 function resize(){
   W = innerWidth; H = innerHeight;
-  for (const c of [sky, tree, fly]){ c.width = W*DPR; c.height = H*DPR; c.getContext('2d').setTransform(DPR,0,0,DPR,0,0); }
+  for (const c of [sky, tree, fly, ground]){ c.width = W*DPR; c.height = H*DPR; c.getContext('2d').setTransform(DPR,0,0,DPR,0,0); }
   layoutTree(); paintStars();
   if (typeof falling !== 'undefined' && falling) layoutLanes();
 }
@@ -84,7 +84,16 @@ function drawSky(t){
 
 // ---------- Cây thông 3D bằng hạt ----------
 const TEALS = ['#a9e3cf','#c4efe0','#8fd6bf','#dff7ee','#b8e8f0','#9ccfc0'];
-let T = {}, dots = [], orns = [], gifts = [];
+let T = {}, dots = [], orns = [], gifts = [], lights = [];
+// ảnh quầng sáng vẽ sẵn cho từng màu đèn (vẽ ảnh nhanh hơn nhiều so với tô gradient mỗi khung hình)
+const LIGHT_COLORS = ['#fff4d6', '#ffd36b', '#ff6b81', '#7cc8ff', '#ff9ee0', '#9dffb8', '#ffb067'];
+const glowSprite = {};
+for (const c of LIGHT_COLORS){
+  const cv = document.createElement('canvas'); cv.width = cv.height = 48; const x = cv.getContext('2d');
+  const g = x.createRadialGradient(24, 24, 0, 24, 24, 24);
+  g.addColorStop(0, '#ffffff'); g.addColorStop(.12, c); g.addColorStop(.35, c + '88'); g.addColorStop(1, c + '00');
+  x.fillStyle = g; x.fillRect(0, 0, 48, 48); glowSprite[c] = cv;
+}
 const GROW = 3.6;              // giây để cây mọc xong
 const TINSEL_TIME = GROW;      // dải kim tuyến chạy từ gốc lên ngọn cùng lúc với cây mọc
 const TINSEL_REPEAT = 0;       // nghỉ bao nhiêu giây rồi chạy lại; 0 = chỉ chạy một lần
@@ -92,8 +101,7 @@ let rot = 0, rotVel = .006, dragX = null;   // góc xoay quanh thân cây
 const TILT = .22;              // nhìn hơi từ trên xuống
 function radiusAt(h){ const tier = (h*5) % 1; return T.BW * (1 - h) * (.8 + .22*(1 - tier)); }
 function layoutTree(){
-  const hillH = Math.max(90, Math.min(H*.17, 170));
-  const baseY = H - hillH*.80;
+  const baseY = frontY(W/2) + 2;
   const TH = Math.min(H*.6, W*1.05);
   const BW = TH*.36;
   T = {cx: W/2, baseY, TH, BW, topY: baseY - TH};
@@ -109,6 +117,9 @@ function layoutTree(){
   // dây kim tuyến: xoắn ốc quanh cây
   orns = Array.from({length: Math.round(TH/6)}, () => ({ h: rand(.06, .9), ang: rand(0, 6.283), rf: .97, r: rand(2.2, 3.8),
     c: pick(['#ff9ec0','#ffd98a','#9fd8ff','#f5f5ff','#e7a6ff']), bow: Math.random() < .5 }));
+  // đèn nhấp nháy ngẫu nhiên trên cây
+  lights = Array.from({length: W < 600 ? 55 : 90}, () => ({ h: rand(.04, .92), ang: rand(0, 6.283), rf: rand(.88, 1.02),
+    c: pick(LIGHT_COLORS), sp: rand(.6, 2.2), p: rand(0, 6.283), size: rand(.8, 1.4), steady: Math.random() < .35 }));
   const gw = BW*.17;
   gifts = [[-2.4,.9],[-1.3,1.1],[-.2,.8],[1,1.15],[2.2,.9],[3.1,.7]].map(([o, s], i) => ({ x: T.cx + o*gw*.95 - gw/2, w: gw*s, h: gw*s*(.8 + (i%2)*.25), c: i % 2 ? '#f1e6c8' : '#e9eef7' }));
 }
@@ -192,6 +203,19 @@ function drawTree(t){
       if (x > .9) starBoost = Math.sin(Math.min(1, (x - .9) / (TAIL + .1)) * Math.PI);   // sao loé sáng khi dải tan vào
     }
   }
+  // đèn: mỗi bóng sáng lên rồi tắt theo nhịp riêng, một số bóng sáng dịu liên tục
+  const LS = Math.max(16, TH*.06);
+  tc.globalCompositeOperation = 'lighter';
+  for (const L of lights){
+    const k = Math.min(1, (grow*1.08 - L.h) * 5); if (k <= 0) continue;
+    const q = proj(L.h, L.ang, L.rf), front = 1 - (q.depth + 1)/2;
+    const blink = Math.pow(Math.max(0, Math.sin(t/1000*L.sp + L.p)), 3);
+    const a = k * (.25 + .75*front) * (L.steady ? .55 + .3*Math.sin(t/700*L.sp + L.p) : .15 + .85*blink);
+    if (a < .02) continue;
+    const sz = LS * L.size * q.k * (.75 + .35*blink);
+    tc.globalAlpha = Math.min(1, a); tc.drawImage(glowSprite[L.c], q.x - sz/2, q.y - sz/2, sz, sz);
+  }
+  tc.globalCompositeOperation = 'source-over';
   const gk = Math.min(1, Math.max(0, (sec - GROW*.9) / 1));
   if (gk > 0){
     tc.globalAlpha = gk * .9; tc.lineWidth = 1.2;
@@ -221,6 +245,55 @@ tree.addEventListener('pointermove', e => { if (dragX === null) return; const dx
 const endDrag = () => { dragX = null; tree.classList.remove('drag'); };
 tree.addEventListener('pointerup', endDrag); tree.addEventListener('pointercancel', endDrag);
 addEventListener('keydown', e => { if (state !== 'tree') return; if (e.key === 'ArrowLeft') rotVel = -.05; if (e.key === 'ArrowRight') rotVel = .05; });
+
+// ---------- Mặt đất tuyết sống động ----------
+const ground = $('ground'), gc = ground.getContext('2d');
+const hillH = () => Math.max(90, Math.min(H*.17, 170));
+// mặt đồi trước (cố định, cây đứng trên đó) và đồi sau (lượn chậm)
+const frontY = x => { const u = x / W; return H - hillH()*(.7 + .12*Math.cos((u - .5)*Math.PI*2) + .035*Math.sin(u*11 + 1)); };
+const backY = (x, t) => { const u = x / W; return H - hillH()*(.98 + .14*Math.sin(u*Math.PI*2.2 + t/6000) + .05*Math.sin(u*9 - t/3500)); };
+const glints = Array.from({length: 110}, () => ({u: Math.random(), d: Math.random(), sp: rand(.5, 2.2), p: rand(0, 6.28)}));
+let drifts = [];
+function drawGround(t){
+  gc.clearRect(0, 0, W, H);
+  const step = Math.max(8, W/90);
+  // đồi sau
+  gc.beginPath(); gc.moveTo(0, H);
+  for (let x = 0; x <= W + step; x += step) gc.lineTo(x, backY(x, t));
+  gc.lineTo(W, H); gc.closePath();
+  let g = gc.createLinearGradient(0, H - hillH()*1.15, 0, H); g.addColorStop(0, '#dfe8f2'); g.addColorStop(1, '#b3c3d5');
+  gc.globalAlpha = .7; gc.fillStyle = g; gc.fill();
+  // đồi trước
+  gc.beginPath(); gc.moveTo(0, H);
+  for (let x = 0; x <= W + step; x += step) gc.lineTo(x, frontY(x));
+  gc.lineTo(W, H); gc.closePath();
+  g = gc.createLinearGradient(0, H - hillH()*.85, 0, H); g.addColorStop(0, '#f6f9fd'); g.addColorStop(.5, '#dbe5f0'); g.addColorStop(1, '#a9bacd');
+  gc.globalAlpha = 1; gc.fillStyle = g; gc.fill();
+  // viền sáng mép đồi
+  gc.beginPath(); for (let x = 0; x <= W + step; x += step) x ? gc.lineTo(x, frontY(x) + 1) : gc.moveTo(x, frontY(x) + 1);
+  gc.strokeStyle = 'rgba(255,255,255,.9)'; gc.lineWidth = 1.5; gc.stroke();
+  // tuyết lấp lánh trên mặt đất
+  for (const s of glints){
+    const x = s.u * W, y = frontY(x) + 4 + s.d * (H - frontY(x) - 8);
+    const a = Math.pow(Math.max(0, Math.sin(t/1000*s.sp + s.p)), 6);
+    if (a < .05) continue;
+    const r = 1 + a*2.2;
+    gc.globalAlpha = a; gc.fillStyle = '#ffffff';
+    gc.fillRect(x - r, y - .5, r*2, 1); gc.fillRect(x - .5, y - r, 1, r*2);
+  }
+  // gió thổi tuyết bay là là trên mặt đồi
+  if (drifts.length < (W < 600 ? 25 : 45) && Math.random() < .35)
+    drifts.push({x: W + rand(0, 40), off: rand(-6, 10), v: rand(.6, 1.8), r: rand(.7, 1.9), p: rand(0, 6), a: rand(.4, .85), life: 0});
+  gc.fillStyle = '#ffffff';
+  drifts = drifts.filter(d => d.x > -20);
+  for (const d of drifts){
+    d.x -= d.v; d.life += .016;
+    const y = frontY(d.x) - 3 - Math.abs(Math.sin(d.x/38 + d.p))*14 + d.off*.3;
+    gc.globalAlpha = d.a * Math.min(1, d.life*2);
+    gc.beginPath(); gc.arc(d.x, y, d.r, 0, 7); gc.fill();
+  }
+  gc.globalAlpha = 1;
+}
 
 // ---------- Bướm nét sáng ----------
 const bflies = Array.from({length: 9}, (_, i) => ({
@@ -496,5 +569,5 @@ prepareMemories();
 // ---------- Vòng lặp ----------
 addEventListener('resize', resize); resize();
 // khi đang đọc thư, nền bị làm mờ nên dừng vẽ cảnh phía sau cho nhẹ máy
-(function loop(t){ if (state !== 'reading'){ drawSky(t); drawTree(t); drawFlies(t); drawMemories(t); } requestAnimationFrame(loop); })(performance.now());
+(function loop(t){ if (state !== 'reading'){ drawSky(t); drawTree(t); drawFlies(t); drawMemories(t); drawGround(t); } requestAnimationFrame(loop); })(performance.now());
 }
